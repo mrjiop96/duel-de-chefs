@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Duel de chefs - démo</title><link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#3f78b8, #a9c4d8 45%, #7c9a5e 46%, #3d5a34); font-family: Bahnschrift, "Arial Narrow", sans-serif; color: #FFF3DF; }
+  #ecran { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #ecran::before { content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; border: 3px solid #fffb; border-radius: 50%; }
+  #duel { position: absolute; left: 0; bottom: 0; width: 100%; }
+  #tchat { position: absolute; right: 30px; top: 30px; width: 420px; height: 520px; padding: 18px; background: #18181bee; border-radius: 12px; font-size: 23px; display: flex; flex-direction: column; }
+  #messages { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; } #messages p { margin: 0; overflow-wrap: anywhere; }
+  #tchat input { font: inherit; margin-top: 14px; padding: 12px; border-radius: 8px; border: 2px solid #7A35D6; background: #0e0e10; color: inherit; }
+  #boutons { position: absolute; left: 30px; top: 30px; width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #boutons p { grid-column: 1 / 3; margin: 0; padding: 14px; font-size: 24px; line-height: 1.25; border-radius: 10px; background: #18181bee; }
+  button { font: 700 23px Bahnschrift, "Arial Narrow", sans-serif; padding: 15px 8px; border: 0; border-radius: 10px; background: #FFF3DF; color: #1B0B30; cursor: pointer; } button.or { background: #FFB224; } button.non { opacity: .5; } button:hover { filter: brightness(1.08); } button:focus-visible, input:focus-visible { outline: 4px solid #7A35D6; }
+</style></head><body>
+<div id="ecran">
+  <div id="boutons"><p id="aide">Tu es <b style="color:#FF7A5C">Toi</b>, à gauche. Pour l’instant, ça joue tout seul : clique pour prendre la main.</p>
+    <button data-m="1">1</button><button data-m="2">2</button><button data-m="3">3</button><button data-m="4">4</button><button data-m="5">5</button><button data-m="6">6</button>
+    <button class="or" data-n="1">Nouveau 1VS1</button><button class="or" data-n="2">Nouveau 2VS2</button></div>
+  <div id="tchat"><div id="messages"></div><input id="saisie" placeholder="Écris comme dans le tchat : 1 à 6" aria-label="Message"></div>
+</div>
+<canvas id="duel" width="1920" height="205"></canvas>
+<script src="regles.js"></script><script src="vue.js"></script><script src="effets.js"></script>
+<script>
+  const $ = (i) => document.getElementById(i), vue = new Vue($('duel'));
+  const TEINTES = { Toi: '#FF7A5C', Mstorm: '#6FC3FF', Karim: '#FFB08A', Lola: '#9AD0FF' };
+  let duel, pense, auto = true, taille = 1, fini;
+  function ajuster() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); $('ecran').style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; } addEventListener('resize', ajuster); ajuster();
+  function dire(nom, texte) {
+    const p = document.createElement('p'), b = document.createElement('b'); b.style.color = TEINTES[nom] || '#C9A6FF'; b.textContent = nom; p.append(b, ' : ' + texte); $('messages').append(p); while ($('messages').children.length > 14) $('messages').firstChild.remove();
+    return duel.message(nom, texte);
+  }
+  function nouveau(n) { taille = n; duel = new Duel(['Toi', 'Karim'].slice(0, n), ['Mstorm', 'Lola'].slice(0, n)); pense = duel.joueurs.map((_, i) => 1 + i * 0.4); fini = 0; $('messages').replaceChildren(); dire('Toi', n > 1 ? '!duel2 @Mstorm' : '!duel @Mstorm'); dire('Mstorm', '!ok'); }
+  function moi(t) { if (!t.trim()) return; auto = false; $('aide').innerHTML = 'Tu joues <b style="color:#FF7A5C">Toi</b>, à gauche. <b>1</b> bat 2, <b>2</b> bat 3, <b>3</b> bat 1.'; dire('Toi', t.trim()); }
+  document.querySelectorAll('button').forEach((b) => { b.onclick = () => (b.dataset.n ? nouveau(+b.dataset.n) : moi(b.dataset.m)); });
+  $('saisie').onkeydown = (e) => { if (e.key === 'Enter') { moi(e.target.value); e.target.value = ''; } };
+  function avancer(dt) {
+    duel.avancer(dt);
+    if (duel.gagnant !== null) { if ((fini += dt) > 7) nouveau(taille); return; }
+    duel.joueurs.forEach((j, i) => { if ((!i && !auto) || (pense[i] -= dt) > 0) return; const o = duel.idee(j); if (o) dire(j.nom, o); pense[i] = 1.8 + Math.random() * 2.5; });
+  }
+  setInterval(() => { // boutons : nom selon l'âge, prix, grisé si ce n'est pas possible
+    const c = duel.camps[0], A = AGES[c.age], or = duel.joueurs[0].or, prix = [...[1, 2, 3].map((n) => prixTroupe(n, c.age)), prixTour(c.tours.length, c.age), 0, AGES[c.age + 1]?.cout], noms = [...A.troupes, A.tour, A.bonus, AGES[c.age + 1]?.nom ?? 'Dernier âge'];
+    document.querySelectorAll('[data-m]').forEach((b, i) => { b.textContent = `${i + 1} ${noms[i]}${i === 4 ? (c.charge >= 1 ? ' !' : ` ${Math.floor(c.charge * 100)}%`) : prix[i] ? ` (${prix[i]})` : ''}`; b.className = (i === 4 ? c.charge < 1 : !prix[i] || or < prix[i]) ? 'non' : ''; });
+  }, 200);
+  chargerImages().then(() => boucler((dt) => { avancer(dt); vue.dessiner(duel, dt); }));
+  nouveau(1); window.demo = { avancer, nouveau, duel: () => duel };
+</script></body></html>

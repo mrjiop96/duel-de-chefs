@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Duel de chefs</title><link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: Bahnschrift, "Arial Narrow", sans-serif; color: #FFF3DF; }
+  #ecran { position: absolute; left: 0; bottom: 0; width: 1920px; height: 400px; transform-origin: 0 100%; } /* toujours toute la largeur, collé en bas */
+  #duel { position: absolute; left: 0; bottom: 0; }
+  #bandeau { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 1500px; padding: 12px 30px; font-weight: 700; font-size: 32px; text-align: center; overflow-wrap: anywhere; background: #160D26; border: 5px solid #FFC93C; border-radius: 14px; }
+  #bandeau.haut { bottom: 216px; } #bandeau:empty { display: none; }
+  #essai { position: absolute; left: 30px; top: 30px; width: 440px; padding: 16px; font-size: 18px; line-height: 1.35; background: #18181bee; border-radius: 12px; }
+  #essai input { box-sizing: border-box; width: 100%; font: inherit; margin-top: 12px; padding: 12px; border-radius: 8px; border: 2px solid #7A35D6; background: #0e0e10; color: inherit; } #essai p { margin: 0 0 6px; } #journal { height: 210px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+</style></head><body>
+<div id="ecran"><canvas id="duel" width="1920" height="205"></canvas><div id="bandeau" role="status"></div></div>
+<div id="essai" hidden><p id="etat"></p><p>Écris « pseudo : message ». Sans pseudo, c’est <b>Toi</b>.<br>Essaie <b>!duel @Robot</b> : il accepte et joue contre toi.</p><div id="journal"></div><input id="saisie" aria-label="Message" placeholder="!duel @Robot"></div>
+<script src="chat.js"></script><script src="regles.js"></script><script src="vue.js"></script><script src="effets.js"></script><script src="salle.js"></script><script src="live.js"></script>
+</body></html>
